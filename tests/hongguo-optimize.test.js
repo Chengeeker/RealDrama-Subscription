@@ -77,6 +77,16 @@ for (const [id, duration, valid] of [['model-id', 80, true], ['wrong', 80, false
   if (valid) assert.equal(flow.next(response(data)).value.length, 1);
   else assert.throws(() => flow.next(response(data)));
 }
+const bytevc2 = {video_info: {data: {video_id: 'model-id', video_duration: 80, video_list: [{...flat, codec_type: 'bytevc2'}]}}};
+const codecModel = {...model, fallback_api: 'https://api5-normal-hl.fqnovel.com/fallback?token=a%2Bb&codec_type=4&force_codec=old'};
+for (const [id, duration, valid] of [['model-id', 80, true], ['wrong', 80, false], ['model-id', 10, false]]) {
+  flow = context.hgModelChoices(codecModel); flow.next();
+  const codecStep = flow.next(response(bytevc2));
+  assert.equal(codecStep.value.url, 'https://api5-normal-hl.fqnovel.com/fallback?token=a%2Bb&codec_type=1');
+  const compatible = {video_info: {data: {video_id: id, video_duration: duration, video_list: [flat]}}};
+  if (valid) assert.equal(flow.next(response(compatible)).value.length, 1);
+  else assert.throws(() => flow.next(response(compatible)));
+}
 context.hongguoRegisterRequest = () => JSON.stringify({type: 'http', method: 'POST', url: 'https://log5-applog-lf.fqnovel.com/service/2/device_register/', bodyBase64: 'fixture', cdid: 'fixture'});
 const signed = [];
 context.hongguoSign = (params, body) => {

@@ -78,7 +78,18 @@ function* hgModelChoices(model){
  if(!info||typeof model.video_id!=='string'||!model.video_id||info.video_id!==model.video_id)throw new Error('Wrong fallback video');
  var duration=Number(model.video_duration),actual=Number(info.video_duration);
  if(!(actual>0)||duration>0&&Math.abs(duration-actual)>0.5)throw new Error('Wrong fallback duration');
- return hgChoices(info);
+ choices=hgChoices(info);if(choices.length)return choices;
+ var list=info.video_list,rows=Array.isArray(list)?list:Object.keys(list||{}).map(function(key){return list[key];});
+ if(!rows.length||!rows.every(function(row){return row&&/^(bytevc2|bvc2)$/i.test(String(row.codec_type||(row.video_meta||{}).codec_type||''));}))return choices;
+ var parts=address.split('?'),queryParts=(parts[1]||'').split('&').filter(function(part){return part&&!/^(codec_type|force_codec)=/i.test(part);});
+ queryParts.push('codec_type=1');
+ var compatible=yield* json(parts[0]+'?'+queryParts.join('&'),{headers:{'User-Agent':HG_UA}});
+ if(Number(compatible.code||compatible.Code||0)!==0||Number(compatible.video_info&&(compatible.video_info.code||compatible.video_info.Code)||0)!==0)throw new Error('Fallback unavailable');
+ var alternate=compatible.video_info&&compatible.video_info.data;
+ if(!alternate||alternate.video_id!==info.video_id)throw new Error('Wrong fallback video');
+ var alternateDuration=Number(alternate.video_duration);
+ if(!(alternateDuration>0)||Math.abs(actual-alternateDuration)>0.5)throw new Error('Wrong fallback duration');
+ return hgChoices(alternate);
 }
 function* hgRegister(){
  if(typeof hongguoRegisterRequest!=='function')throw new Error('Client update required');

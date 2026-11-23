@@ -9,7 +9,7 @@
       "api": 1,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "credentialDomains": [],
       "description": "真人剧、漫剧、AI 剧；App、网页及备用公开播放接口",
       "id": "hongguo",
@@ -35,7 +35,7 @@
         "feedSeek"
       ],
       "url": "sources/hongguo.json",
-      "sha256": "28390a11799bee55a58aaa1bc832988377c3c6efbf7f53e34c85346b4525713b"
+      "sha256": "49a41fddbe69d31ff27b5e7643dea952fb8accb362282d13a9db097e97dcd46f"
     },
     {
       "schema": 1,
