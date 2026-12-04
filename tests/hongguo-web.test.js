@@ -71,9 +71,14 @@ const resolved = flow.generator.next({status: 200, text: JSON.stringify({
 assert.strictEqual(resolved.done, true);
 assert.strictEqual(resolved.value.url, "https://media.example/full-episode.mp4");
 
+for (const status of [401, 403, 429]) {
+  const rejected = resolveWeb();
+  assert.throws(() => rejected.generator.next({status, text: ""}),
+    (error) => error.sourceError === "http" && error.httpStatus === status);
+}
 for (const response of [
-  {status: 403, text: '{"error":"public_fallback_unavailable"}'},
   {status: 200, text: '{"main_url":"https://media.example/rejected.mp4","base_resp":{"StatusCode":1}}'},
+  {status: 200, text: '{"main_url":"https://media.example/video/public/preview.mp4","base_resp":{"StatusCode":0}}'},
 ]) {
   const rejected = resolveWeb();
   const fallback = rejected.generator.next(response);
@@ -85,4 +90,34 @@ for (const response of [
 const legacy = resolveWeb({video_player_info: {main_url: "https://media.example/existing.mp4"}});
 assert.strictEqual(legacy.step.done, true);
 assert.strictEqual(legacy.step.value.url, "https://media.example/existing.mp4");
+
+const publicId = "v1_abcdefghijklmnop";
+const chapter = {videoId: "654321", currentEpisode: 4};
+const input = {drama: {sourceId: "123456"}, chapter};
+function webDetail(overrides = {}) {
+  return {status: 200, text: body({"detail_page": {seriesDetail: {
+    series_id: "123456", accessible_episode_cnt: 4, vid_list: ["1", "2", "3", publicId], ...overrides,
+  }}})};
+}
+function recover() {
+  const generator = context.sourceExecute("resolve", input, {});
+  assert.strictEqual(generator.next().value.url, "https://hongguoduanju.com/player/123456/654321");
+  assert.strictEqual(generator.next({status: 404, text: ""}).value.url, "https://hongguoduanju.com/detail?series_id=123456");
+  return generator;
+}
+const recovered = recover();
+assert.strictEqual(recovered.next(webDetail()).value.url, "https://hongguoduanju.com/player/123456/" + publicId);
+const publicPage = {status: 200, text: body({"player_page": {series_id: "123456", vid: publicId}})};
+assert.strictEqual(JSON.parse(recovered.next(publicPage).value.body).item_id, publicId);
+assert.strictEqual(recovered.next({status: 200, text: '{"main_url":"https://media.example/full.mp4","base_resp":{"StatusCode":0}}'}).value.url,
+  "https://media.example/full.mp4");
+assert.throws(() => recover().next(webDetail({series_id: "987"})), /剧集不匹配/);
+assert.match(recover().next(webDetail({accessible_episode_cnt: 3})).value.url, /^https:\/\/djapi\./);
+const wrongChapter = recover();
+wrongChapter.next(webDetail());
+assert.throws(() => wrongChapter.next({status: 200, text: body({"player_page": {series_id: "123456", vid: "456"}})}), /分集不匹配/);
+const fromWebDetail = context.sourceExecute("detail", input, {});
+assert.strictEqual(fromWebDetail.next().value.url, "https://hongguoduanju.com/detail?series_id=123456");
+assert.strictEqual(fromWebDetail.next(webDetail()).value.chapters[3].videoId, publicId);
+
 console.log("hongguo full playback and preview rejection checks passed");
