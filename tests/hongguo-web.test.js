@@ -117,7 +117,36 @@ const wrongChapter = recover();
 wrongChapter.next(webDetail());
 assert.throws(() => wrongChapter.next({status: 200, text: body({"player_page": {series_id: "123456", vid: "456"}})}), /分集不匹配/);
 const fromWebDetail = context.sourceExecute("detail", input, {});
-assert.strictEqual(fromWebDetail.next().value.url, "https://hongguoduanju.com/detail?series_id=123456");
+const detailRequest = fromWebDetail.next().value;
+assert.strictEqual(detailRequest.url, "https://hongguoduanju.com/detail?series_id=123456");
+const webAgent = detailRequest.headers["User-Agent"];
+assert.match(webAgent, /Windows NT .*Chrome\//);
+assert.doesNotMatch(webAgent, /Mobile|Android/);
 assert.strictEqual(fromWebDetail.next(webDetail()).value.chapters[3].videoId, publicId);
+
+for (const number of [4, 5, 10]) {
+  const ids = Array.from({length: number}, (_, i) => "v1_" + String(i + 1).padStart(16, "0"));
+  const current = ids[number - 1];
+  const flow = context.sourceExecute("resolve", {
+    drama: input.drama, chapter: {...chapter, currentEpisode: number},
+  }, {});
+  const numeric = flow.next().value;
+  assert.strictEqual(numeric.headers["User-Agent"], webAgent);
+  const refresh = flow.next({status: 404, text: ""}).value;
+  assert.strictEqual(refresh.headers["User-Agent"], webAgent);
+  const page = flow.next(webDetail({accessible_episode_cnt: number, vid_list: ids})).value;
+  assert.strictEqual(page.url, "https://hongguoduanju.com/player/123456/" + current);
+  assert.strictEqual(page.headers["User-Agent"], webAgent);
+  const playback = flow.next({status: 200, text: body({player_page: {series_id: "123456", vid: current}})}).value;
+  assert.strictEqual(playback.headers["User-Agent"], webAgent);
+  assert.strictEqual(playback.headers.Referer, page.url);
+  assert.strictEqual(JSON.parse(playback.body).item_id, current);
+  const media = flow.next({status: 200, text: JSON.stringify({
+    main_url: "https://media.example/" + number + ".mp4", base_resp: {StatusCode: 0},
+  })});
+  assert.strictEqual(media.done, true);
+  assert.strictEqual(media.value.headers["User-Agent"], webAgent);
+  assert.strictEqual(media.value.variants[0].headers["User-Agent"], webAgent);
+}
 
 console.log("hongguo full playback and preview rejection checks passed");

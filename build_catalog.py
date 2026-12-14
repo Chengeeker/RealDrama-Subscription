@@ -17,7 +17,7 @@ SOURCES = [
     source("hongguo", "红果", ["hongguo", "hongguo-web"],
            ["api5-normal-sinfonlineb.fqnovel.com", "api5-normal-hl.fqnovel.com", "vas-lf-x.snssdk.com", "log5-applog-lf.fqnovel.com", "hongguoduanju.com", "djapi.999888456.xyz"],
            BASIC + ["search", "suggestions", "rankings", "download", "catalogTools", "feedSeek"],
-           description="真人剧、漫剧、AI 剧；App、网页及备用公开播放接口", version="0.1.10"),
+           description="真人剧、漫剧、AI 剧；2.3.31 起支持匿名分集播放，旧版保留网页回退", version="0.1.11", hongguoGuest=True),
     source("douyin", "抖音短视频", ["douyin"], DOUYIN_DANMAKU_DOMAINS,
            BASIC + ["creator", "comments", "danmaku"], family="douyin", kind="video", danmakuWindowMs=32000, version="0.1.8",
            credentialGroup="douyin", credentialRequired=True, credentialDomains=DOUYIN_DANMAKU_DOMAINS),

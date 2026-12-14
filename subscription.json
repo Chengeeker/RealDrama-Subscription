@@ -9,9 +9,9 @@
       "api": 1,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "credentialDomains": [],
-      "description": "真人剧、漫剧、AI 剧；App、网页及备用公开播放接口",
+      "description": "真人剧、漫剧、AI 剧；2.3.31 起支持匿名分集播放，旧版保留网页回退",
       "id": "hongguo",
       "name": "红果",
       "domains": [
@@ -34,8 +34,9 @@
         "catalogTools",
         "feedSeek"
       ],
+      "hongguoGuest": true,
       "url": "sources/hongguo.json",
-      "sha256": "4bbd8546e9c6609753c64771b5409784baf1d2987bc30482f6cb1663efe426e5"
+      "sha256": "dc8e06625de0dd3e595e8840d8d4f9c1f3636c52560efa426921ca7ee4e63fd2"
     },
     {
       "schema": 1,

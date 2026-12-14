@@ -2,9 +2,14 @@
 var HG_WEB="https://hongguoduanju.com",HG_RANKS=[{id:"hongguo-hot",name:"总热播榜",path:"hot-drama"},{id:"hongguo-real",name:"真人剧榜",path:"hot-real-drama"},{id:"hongguo-comic",name:"漫剧榜",path:"hot-comic-drama"},{id:"hongguo-ai",name:"AI剧榜",path:"hot-ai-drama"}];
 function hgRouter(body,prefixes){var data=assignment(body,/(?:window\.)?_ROUTER_DATA\s*=\s*/),loader=data&&data.loaderData||{};for(var i=0;i<prefixes.length;i++)for(var key of Object.keys(loader))if(key.startsWith(prefixes[i])&&!key.endsWith("_layout")&&loader[key]&&typeof loader[key]==="object")return loader[key];throw new Error("网页未返回有效数据");}
 function hgPublicVideoId(value){return typeof value==="string"&&/^v1_[A-Za-z0-9_-]{16,128}$/.test(value);}
+var HG_WEB_UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+function* hgWebPage(url,prefixes){
+ return hgRouter(yield* http(url,{headers:{"User-Agent":HG_WEB_UA}}),prefixes);
+}
 
 function* hgWebDetail(seriesId){
- var loader=hgRouter(yield* http(HG_WEB+"/detail?series_id="+seriesId),["detail_page","detail_"]);
+ var loader=yield* hgWebPage(HG_WEB+"/detail?series_id="+seriesId,["detail_page","detail_"]);
  var detail=loader.seriesDetail||{};
  if(String(detail.series_id_str||detail.series_id)!==seriesId)throw new Error("剧集不匹配");
  return detail;
@@ -12,15 +17,15 @@ function* hgWebDetail(seriesId){
 
 function* hgWebPlayback(seriesId,videoId,quality){
  var page=HG_WEB+"/player/"+seriesId+"/"+videoId;
- var loader=hgRouter(yield* http(page),["player_"]);
+ var loader=yield* hgWebPage(page,["player_"]);
  if(String(loader.vid)!==videoId||String(loader.series_id)!==seriesId)throw new Error("分集不匹配");
  var info=loader.video_player_info||{},choices=[];
  function add(address){
-  if(typeof address==="string"&&/^https:\/\//.test(address)&&hgMediaAddress(address))choices.push({url:address,height:0,headers:{Referer:HG_WEB+"/"}});
+  if(typeof address==="string"&&/^https:\/\//.test(address)&&hgMediaAddress(address))choices.push({url:address,height:0,headers:{"User-Agent":HG_WEB_UA,Referer:HG_WEB+"/"}});
  }
  [info.main_url,info.backup_url,info.url].concat(array(info.url_list)).forEach(add);
  if(!choices.length){
-  var playback=yield* json(HG_WEB+"/api/video/protected/fallback-play-info",{method:"POST",headers:{"Content-Type":"application/json",Origin:HG_WEB,Referer:page},body:JSON.stringify({item_id:videoId})});
+  var playback=yield* json(HG_WEB+"/api/video/protected/fallback-play-info",{method:"POST",headers:{"User-Agent":HG_WEB_UA,"Content-Type":"application/json",Origin:HG_WEB,Referer:page},body:JSON.stringify({item_id:videoId})});
   if(!playback.base_resp||Number(playback.base_resp.StatusCode)!==0)throw new Error("Playback unavailable");
   add(playback.main_url);
  }
