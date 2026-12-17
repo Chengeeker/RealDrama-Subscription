@@ -9,7 +9,7 @@
       "api": 1,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "credentialDomains": [],
       "description": "真人剧、漫剧、AI 剧；2.3.31 起支持匿名分集播放，旧版保留网页回退",
       "id": "hongguo",
@@ -36,7 +36,7 @@
       ],
       "hongguoGuest": true,
       "url": "sources/hongguo.json",
-      "sha256": "dc8e06625de0dd3e595e8840d8d4f9c1f3636c52560efa426921ca7ee4e63fd2"
+      "sha256": "585bbb8fd6202842eb13376649be0af96367b857a42ee1e0d3f3e1bff20cd4a3"
     },
     {
       "schema": 1,
@@ -320,28 +320,67 @@
     },
     {
       "schema": 1,
-      "api": 1,
+      "api": 2,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "credentialDomains": [],
-      "description": "可独立更新的本地站源程序",
+      "description": "保留鬼片网原入口，鬼片之家（备用）为独立站点，需单独启用",
       "id": "guipian",
       "name": "鬼片",
       "domains": [
-        "guipianwu.com"
+        "guipianwu.com",
+        "www.guipianw.org"
       ],
       "capabilities": [
         "catalog",
         "categories",
         "detail",
-        "resolve",
-        "search",
         "download",
-        "feedSeek"
+        "feedSeek",
+        "resolve",
+        "search"
+      ],
+      "children": [
+        {
+          "credentialDomains": [],
+          "description": "可独立更新的本地站源程序",
+          "id": "guipian",
+          "name": "鬼片",
+          "domains": [
+            "guipianwu.com"
+          ],
+          "capabilities": [
+            "catalog",
+            "categories",
+            "detail",
+            "resolve",
+            "search",
+            "download",
+            "feedSeek"
+          ]
+        },
+        {
+          "credentialDomains": [],
+          "description": "独立站点，需单独启用，收藏、历史和原鬼片网分开记录",
+          "id": "guipian-home",
+          "name": "鬼片之家（备用）",
+          "domains": [
+            "www.guipianw.org"
+          ],
+          "capabilities": [
+            "catalog",
+            "categories",
+            "detail",
+            "resolve",
+            "search",
+            "download",
+            "feedSeek"
+          ]
+        }
       ],
       "url": "sources/guipian.json",
-      "sha256": "badb31d9b0d86d27b6282eca577fac7c6cfa40e159c32a99c9012d967e3e6931"
+      "sha256": "43d62b60a9586c01c283002f273f17bebb64f71b9807e7d155425f7b1187fad6"
     },
     {
       "schema": 1,
@@ -373,7 +412,7 @@
       "api": 1,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "credentialDomains": [],
       "description": "可独立更新的本地站源程序",
       "id": "huangju",
@@ -391,7 +430,7 @@
         "feedSeek"
       ],
       "url": "sources/huangju.json",
-      "sha256": "131960c0adfa67097e390f0118f41b13412873592f81bfc2154bdf05ceb22733"
+      "sha256": "4373dd01d01ce3fc3ca79c176313c31e67d985143923964e61878dffd4d3bb70"
     },
     {
       "schema": 1,
@@ -423,7 +462,7 @@
       "api": 1,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "credentialDomains": [],
       "description": "可独立更新的本地站源程序",
       "id": "crj91",
@@ -441,7 +480,7 @@
         "feedSeek"
       ],
       "url": "sources/crj91.json",
-      "sha256": "fce1561674131bcdcda1d0084b93128e6066d40f7b9b9577c951988488193e46"
+      "sha256": "894af39e3824ebb2b774077279ec197dcb8a1c050f15dfee3e0fe7d515e18155"
     },
     {
       "schema": 1,
@@ -479,7 +518,7 @@
       "api": 2,
       "status": "draft",
       "engine": "javascript-generator-v1",
-      "version": "0.2.1",
+      "version": "0.2.3",
       "credentialDomains": [],
       "description": "组合订阅，子项独立开关；需要支持组合订阅的客户端",
       "id": "huangguo",
@@ -564,7 +603,7 @@
         }
       ],
       "url": "sources/huangguo.json",
-      "sha256": "d54b5f47cd2f0491ce79a57bdea4854a50eaee5706f5378f8e0c6d2f7c2fd42e"
+      "sha256": "18073c90010e25adf780a5b40c3e9ea0998d49f864ff066a0333ec67c354432b"
     }
   ]
 }

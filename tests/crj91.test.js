@@ -55,4 +55,8 @@ step = generator.next({status: 200, text: JSON.stringify({status: 1, data: {mani
 assert.strictEqual(step.done, true);
 assert.strictEqual(step.value.url, "https://media.example/video.m3u8");
 assert.strictEqual(step.value.headers.Referer, "https://91crdjai.com/");
+generator = context.sourceExecute("search", {query: "a b?#"}, {});
+assert.strictEqual(generator.next().value.url, "https://91crdjai.com/search/a%20b%3F%23/");
+step = generator.next({status: 200, text: '<a class="card" href="/duanju/123-sample/"><h3>Synthetic</h3></a>'});
+assert.strictEqual(step.value.items[0].sourceId, "duanju/123-sample");
 console.log("crj91 source compatibility checks passed");

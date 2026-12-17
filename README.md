@@ -17,6 +17,16 @@ https://raw.githubusercontent.com/Chengeeker/RealDrama-Subscription/main/sources
 
 Replace `<source-id>` with an ID from the catalog. Available entries and capabilities are defined by the catalog and the installed packages. Packages imported from local files do not participate in online update checks.
 
+### Updating individual sources
+
+- Hongguo 0.1.12 can use the official title suggestions when the first search page is unavailable. This shorter list has no next page. Normal search pagination and episode playback are unchanged.
+- Huangju 0.1.2 accepts the guest service's HTTP 201 response, supports larger category lists, and reads the media expiry in seconds or milliseconds.
+- Huangguo 0.2.3 uses the site's JSON detail and playback endpoints for numeric AI series IDs. The video source supports both episode grids and older cards. The legacy source is unchanged.
+- The 91 source 0.1.5 sends searches to the site's canonical path.
+- Guipian 0.2.0 keeps the original source and adds a separate **鬼片之家（备用）** switch. The original catalog currently returns no items. The two sites have independent IDs, so enabling the new source will not redirect existing bookmarks. Enable it separately in source management. Use a client that supports bundles.
+
+These updates use RealDrama's existing package runtime. Public API behavior was compared with the [HGhub plugins](https://github.com/davncl-star/hghub-hongguo-plugins), [Xiaoguo modules](https://github.com/wokaotianshi123/guoappxp) and [91 adapter](https://github.com/twobirdsfly/Hentai-Park/blob/main/assets/sources/drama91.js). Catalog or playlist availability does not guarantee playback of every episode.
+
 ### Douyin playback (0.2.11)
 
 The Douyin bundle and its child packages now prefer H.264/AVC media over HEVC, remove duplicate and expired playback links, and refresh cached video URLs after two minutes or on an explicit retry. The original three-failure feed stop in the Android client is removed in RealDrama 2.3.12. Synthetic source tests pass; the current network environment returns `blocked` for Douyin's live catalog endpoint, so actual mobile playback remains unverified. Reimport or update the subscription after publication to activate these changes; the APK does not embed the online source package.
@@ -63,7 +73,7 @@ python3 build_catalog.py
 
 On Windows, use `py -3 build_catalog.py`.
 
-After changing a program, increment the affected package version and regenerate the packages and catalog together. Keep published package IDs stable so existing settings and update records continue to match.
+After changing a program, increment the affected package version and regenerate the packages and catalog together. Run `node --test tests/*.test.js` to check the generated programs, hashes and source behavior. Keep published package IDs stable so existing settings and update records continue to match.
 
 ## Compatibility
 

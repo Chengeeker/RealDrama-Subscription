@@ -150,3 +150,30 @@ for (const number of [4, 5, 10]) {
 }
 
 console.log("hongguo full playback and preview rejection checks passed");
+
+{
+  const start = (page = 1) => context.execute("search", {query: "剧 名", page}, {});
+  let search = start();
+  assert.match(search.next().value.url, /\/api\/search\/result\?/);
+  const fallback = search.next({status: 444}).value;
+  assert.equal(new URL(fallback.url).hostname, "hongguoduanju.com");
+  assert.equal(new URL(fallback.url).searchParams.get("query"), "剧 名");
+  assert.equal(fallback.credential, false);
+  const row = '{"word_type":"short_play_name","video_data":{"series_id":7702289824606080025,"series_title":"剧名"}}';
+  const result = search.next({status: 200, text: '{"suggest_list":[{"word_type":"title"},' + row + ',' + row + ']}'}).value;
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].sourceId, "7702289824606080025");
+  assert.equal(result.hasMore, false);
+  search = start();
+  search.next();
+  const page = search.next({status: 200, text: JSON.stringify({
+    searchList: [{series_id_str: "123", series_title: "剧名"}], pageNum: 1, totalPages: 2, hasMore: true
+  })});
+  assert(page.done && page.value.hasMore);
+  assert.equal(page.value.items[0].sourceId, "123");
+  for (const [number, status] of [[2, 444], [1, 429], [1, 401], [1, 403]]) {
+    search = start(number);
+    search.next();
+    assert.throws(() => search.next({status}), (error) => error.httpStatus === status);
+  }
+}

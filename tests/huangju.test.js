@@ -1,0 +1,40 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const context = vm.createContext({});
+vm.runInContext(require('../sources/huangju.json').program, context);
+const start = (action, input, state = {}) => context.execute(action, input, state);
+const reply = (value, status = 200) => ({status, text: JSON.stringify(value)});
+let task = start('categories', {});
+const auth = task.next().value;
+assert.equal(auth.url, 'https://api.huangju.net/auth/guest');
+assert.equal(auth.method, 'POST');
+assert.match(JSON.parse(auth.body).deviceId, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+const request = task.next(reply({token: 'test'}, 201)).value;
+assert.equal(request.headers.Authorization, 'Bearer test');
+const categories = Array.from({length: 442}, (_, i) => ({slug: String(i), name: 'Group ' + i}));
+const {items, state} = task.next(reply(categories)).value;
+assert.equal(items.length, 443);
+assert.equal(items[0].id, '@new');
+task = start('catalog', {category: '@new'}, state);
+const original = task.next().value;
+assert.equal(original.url, 'https://api.huangju.net/dramas?page=1&sort=new');
+assert.equal(task.next(reply({}, 401)).value.body, auth.body);
+const retry = task.next(reply({data: {token: 'renewed'}})).value;
+assert.equal(retry.url, original.url);
+assert.equal(retry.headers.Authorization, 'Bearer renewed');
+assert.throws(() => task.next(reply({}, 401)));
+for (const status of [403, 429]) {
+  task = start('catalog', {}, {token: 'test', tokenAt: Date.now()});
+  task.next();
+  assert.throws(() => task.next(reply({}, status)));
+}
+const play = (episodeId, mediaCookies) => {
+  task = start('resolve', {drama: {sourceId: 'test-1'}, chapter: {episodeId: '7'}}, {token: 'test', tokenAt: Date.now()});
+  assert.equal(task.next().value.url, 'https://api.huangju.net/play/7');
+  return task.next({...reply({episodeId, url: 'https://media.example/video.m3u8', expiresAt: 1900000000}), mediaCookies}).value;
+};
+const cookies = ['CloudFront-Policy=a', 'CloudFront-Signature=b', 'CloudFront-Key-Pair-Id=c'];
+assert.equal(play(7, cookies).expiresAt, 1900000000000);
+assert.throws(() => play(8, cookies));
+assert.throws(() => play(7, []));
+console.log('Huangju guest, categories, refresh and episode checks passed');

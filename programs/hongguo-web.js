@@ -88,12 +88,33 @@ function hgRemember(state,key,value){
  state.hgCache=array(state.hgCache).filter(function(row){return row.key!==key;}).slice(-7);
  var encoded=JSON.stringify(value);if(encoded.length<=65536)state.hgCache.push({key:key,at:Date.now(),value:JSON.parse(encoded)});return value;
 }
+function hgSearchJSON(body){
+ return JSON.parse(body.replace(/("series_id"\s*:\s*)(\d{16,20})(?=\s*[,}])/g,'$1"$2"'));
+}
+function* hgSearchNames(keyword){
+ var body=yield* http(HG_WEB+"/incent_resource/suggestion?app_id=8662&query="+encodeURIComponent(keyword)+"&count=50",
+  {headers:{"User-Agent":HG_WEB_UA,"Accept":"application/json","Referer":HG_WEB+"/"}});
+ var data=hgSearchJSON(body),records=data.suggest_list||data.data&&data.data.suggest_list;
+ if(!Array.isArray(records))throw new Error("搜索联想格式已变化");
+ var rows=records.filter(function(row){
+  return row&&row.word_type==="short_play_name"&&row.video_data&&/^\d+$/.test(row.video_data.series_id_str||row.video_data.series_id||"");
+ });
+ return {searchList:rows,pageNum:1,totalPages:1,hasMore:false};
+}
 function* hgSearch(input,state){
  var keyword=String(input.query||"").trim(),page=Number(input.page===undefined?1:input.page);
  if(!keyword)return empty();
  if(keyword.length>80||!Number.isInteger(page)||page<1||page>100)throw new Error("搜索条件无效");
  var key="search:"+keyword+":"+page,cached=hgCached(state,key,input.force);if(cached)return cached;
- var data=yield* json(HG_WEB+"/api/search/result?"+query({aid:8662,query:keyword,page:page}),{headers:{"User-Agent":"Mozilla/5.0","Accept":"application/json","Referer":HG_WEB+"/"}});
+ var data;
+ try{
+  data=hgSearchJSON(yield* http(HG_WEB+"/api/search/result?"+query({aid:8662,query:keyword,page:page}),
+   {headers:{"User-Agent":"Mozilla/5.0","Accept":"application/json","Referer":HG_WEB+"/"}}));
+ }catch(error){
+  if(page!==1||error.sourceError!=="http"||[0,404,444,500,502,503,504].indexOf(error.httpStatus)<0)throw error;
+  data=yield* hgSearchNames(keyword);
+  if(!data.searchList.length)throw error;
+ }
  if(!data||data.code!==undefined&&Number(data.code)!==0||!Array.isArray(data.searchList)||Number(data.pageNum)!==page||typeof data.hasMore!=="boolean")throw new Error("搜索响应格式已变化");
  var seen={},items=data.searchList.map(function(row){return hgDrama(row,"短剧");}).filter(function(row){if(!/^\d+$/.test(row.sourceId)||seen[row.sourceId])return false;seen[row.sourceId]=true;return true;});
  if(data.searchList.length&&!items.length||!items.length&&data.hasMore)throw new Error("搜索未返回有效条目");
